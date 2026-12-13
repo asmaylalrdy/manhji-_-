@@ -4,88 +4,45 @@ const apiKey = process.env.GEMINI_API_KEY;
 const genAI = new GoogleGenerativeAI(apiKey);
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY غير مضبوط في Vercel." });
 
+  const { stage, grade, subject, prompt, explanation } = req.body;
   try {
-    const { stage, grade, subject, prompt, explanation } = req.body;
-
-    if (!apiKey) {
-      return res.status(500).json({ error: "GEMINI_API_KEY غير مضبوط في Vercel." });
-    }
-
-    // صياغة وصف تعليمي واضح للرسم التوضيحي بالاعتماد على نموذج gemini-3.6-flash
-    const helperModel = genAI.getGenerativeModel({
-      model: "gemini-3.6-flash",
-      systemInstruction:
-        "أنت مصمم رسوم تعليمية مبسطة لطلاب السودان. اكتب وصفاً دقيقاً وواضحاً لرسم توضيحي تعليمي يخدم الدرس المطلوب دون إطالة."
-    });
-
-    const descPrompt = `
-المرحلة: ${stage || "غير محددة"} | الصف: ${grade || "غير محدد"} | المادة: ${subject || "عامة"}
-السؤال أو الدرس: ${prompt || ""}
-ملخص الشرح: ${(explanation || "").slice(0, 600)}
-
-اكتب وصفاً موجزاً باللغة الإنجليزية لرسم توضيحي تعليمي واضح ومبسط يوضح الفكرة العلمية أو الهندسية بأسلوب نظيف ومناسب للطلاب.
-    `;
-
-    const descResult = await helperModel.generateContent(descPrompt);
-    const visualPrompt = descResult.response.text().trim();
-
-    // محاولة توليد الصورة عبر endpoint التوليد المتاح على Gemini API
-    const imageEndpoint =
-      "https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=" +
-      encodeURIComponent(apiKey);
-
-    const imgResponse = await fetch(imageEndpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        instances: [
-          {
-            prompt: `Clean educational textbook diagram for students: ${visualPrompt}. High contrast, clear shapes, uncluttered white/light background.`
-          }
-        ],
-        parameters: {
-          sampleCount: 1,
-          aspectRatio: "4:3"
-        }
-      })
-    });
-
-    if (imgResponse.ok) {
-      const imgData = await imgResponse.json();
-      const base64Img = imgData?.predictions?.[0]?.bytesBase64Encoded;
-      const mimeType = imgData?.predictions?.[0]?.mimeType || "image/png";
-
-      if (base64Img) {
-        return res.status(200).json({
-          imageUrl: `data:${mimeType};base64,${base64Img}`,
-          caption: `رسم توضيحي مبسط — ${subject || "الدرس"}`
-        });
+    const r = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1:generateContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text:
+            `Draw a clean, simple educational diagram on a white background for a ${stage} student (${grade}), subject: ${subject}. Lesson: ${prompt}. Summary: ${(explanation || "").slice(0, 600)}. Keep labels few and short.` }] }],
+          generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+        })
       }
-    }
-
-    // بديل تعليمي منظم إذا لم يكن توليد الصور مفعّلاً على هذا المفتاح
-    const textDiagramModel = genAI.getGenerativeModel({
-      model: "gemini-3.6-flash",
-      systemInstruction:
-        "اكتب مخططاً توضيحياً نصياً أو جدول مقارنة مبسطاً يوضح الفكرة للطالب خطوة بخطوة بوضوح."
-    });
-
-    const fallbackResult = await textDiagramModel.generateContent(
-      `صمّم مخططاً توضيحياً مبسطاً لدرس (${prompt}) في مادة (${subject}) للصف (${grade}).`
     );
+    const data = await r.json();
+    const image = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData;
+    // حد Vercel للرد حوالي 4.5 ميجابايت
+    if (image && image.data.length < 4000000) {
+      return res.status(200).json({
+        imageUrl: `data:${image.mimeType};base64,${image.data}`,
+        caption: `رسم توضيحي — ${subject || "الدرس"}`
+      });
+    }
+    if (!r.ok) console.error("Image:", JSON.stringify(data));
 
+    // بديل نصي إذا لم تتوفر الصورة
+    const model = genAI.getGenerativeModel({ model: "gemini-3.6-flash" });
+    const fallback = await model.generateContent(
+      `صمّم مخططاً توضيحياً نصياً مبسطاً بالعربية لدرس (${prompt}) في مادة (${subject}) للصف (${grade}).`
+    );
     return res.status(200).json({
-      diagramText: fallbackResult.response.text(),
+      diagramText: fallback.response.text(),
       caption: `مخطط توضيحي — ${subject || "الدرس"}`
     });
   } catch (error) {
     console.error("Diagram API Error:", error);
-    return res.status(500).json({
-      error: error.message || "تعذر إنشاء الرسم التوضيحي حالياً."
-    });
+    return res.status(500).json({ error: "تعذر إنشاء الرسم التوضيحي حالياً." });
   }
 }
