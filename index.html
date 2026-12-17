@@ -51,12 +51,15 @@ select,textarea,input[type=file]{width:100%;padding:12px;border:1.5px solid var(
 .dark{background:#141124;color:#f8fafc;border:1px solid rgba(167,139,250,.3);text-align:center}
 .dark p{font-size:14px;color:#cbd5e1;line-height:1.7}
 .dev-email{display:inline-block;padding:10px 16px;border-radius:12px;border:1px solid rgba(250,204,21,.45);color:#fde047;font-weight:700;font-size:14px;text-decoration:none}
+.item{padding:12px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;cursor:pointer;line-height:1.7}
+.item small{color:var(--muted)}
 </style>
 </head>
 <body>
 <div class="container">
   <div class="top-bar">
     <button class="top-btn" onclick="openModal('settingsModal')">⚙️ الإعدادات</button>
+    <button class="top-btn" onclick="openSaved()">📖 شروحاتي</button>
     <button class="top-btn" onclick="openModal('devModal')">👨‍💻 عن المطور</button>
   </div>
   <div class="header">
@@ -111,6 +114,13 @@ select,textarea,input[type=file]{width:100%;padding:12px;border:1.5px solid var(
   </div>
 </div>
 
+<div id="savedModal" class="modal"><div class="card">
+  <div class="modal-top"><h2>📖 شروحاتي المحفوظة</h2><button class="top-btn" onclick="closeModal('savedModal')">✕</button></div>
+  <p class="policy">تُحفظ شروحاتك على هاتفك وتستطيع مراجعتها بدون إنترنت. اضغط على أي شرح لعرضه.</p>
+  <div id="savedList"></div>
+  <button class="top-btn" style="width:100%" onclick="clearSaved()">حذف كل الشروحات المحفوظة</button>
+</div></div>
+
 <div id="settingsModal" class="modal"><div class="card">
   <div class="modal-top"><h2>⚙️ إعدادات التطبيق</h2><button class="top-btn" onclick="closeModal('settingsModal')">✕</button></div>
   <div class="form-group"><label for="modalVoiceGender">اختيار صوت الشرح الصوتي:</label>
@@ -123,7 +133,7 @@ select,textarea,input[type=file]{width:100%;padding:12px;border:1.5px solid var(
   <div class="policy">
     <p><strong>1. خصوصية الطالب:</strong> لا يطلب تطبيق <strong>منهجي</strong> إنشاء حسابات أو بيانات شخصية حساسة لاستخدام الشرح المجاني اليومي.</p>
     <p><strong>2. الأسئلة والصور:</strong> تُرسل النصوص أو الصور المرفقة لمعالجة الشرح التعليمي المطلوب فقط عبر خدمة الذكاء الاصطناعي ولا تُستخدم لأغراض شخصية.</p>
-    <p><strong>3. الرصيد والإعدادات:</strong> تُحفظ تفضيلات الصوت والرصيد اليومي محلياً على متصفح جهازك.</p>
+    <p><strong>3. الرصيد والإعدادات:</strong> تُحفظ تفضيلات الصوت والرصيد اليومي والشروحات المحفوظة محلياً على جهازك فقط.</p>
     <p><strong>4. الدفع عبر بنكك:</strong> عند طلب شحن الرصيد، يتم التواصل المباشر لتأكيد الإيصال وتفعيل الباقة دون تخزين بيانات بنكية داخل التطبيق.</p>
   </div>
 </div></div>
@@ -192,6 +202,10 @@ function stopSpeech() {
 
 async function speakText(text) {
   stopSpeech();
+  if (!navigator.onLine) {
+    $('audioStatus').textContent = 'الصوت يحتاج إلى إنترنت.';
+    return;
+  }
   const run = speechRun;
   const gender = $('voiceGender').value;
   try {
@@ -235,6 +249,68 @@ function setCredits(v) {
 function resetCredits() {
   setCredits(5);
   alert('تمت إعادة ضبط الرصيد اليومي إلى 5/5 أسئلة.');
+}
+
+// ===== الشروحات المحفوظة =====
+const SAVE_KEY = 'manhaji_saved';
+function loadSaved() {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (_) { return []; }
+}
+function storeSaved(list) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); } catch (_) {}
+}
+function saveAnswer(item) {
+  const list = loadSaved();
+  list.unshift(item);
+  storeSaved(list.slice(0, 50));
+}
+function renderSaved() {
+  const box = $('savedList');
+  box.innerHTML = '';
+  const list = loadSaved();
+  if (!list.length) {
+    box.textContent = 'لا توجد شروحات محفوظة بعد.';
+    return;
+  }
+  list.forEach(it => {
+    const div = document.createElement('div');
+    div.className = 'item';
+    const title = document.createElement('strong');
+    title.textContent = it.question.slice(0, 80);
+    const info = document.createElement('small');
+    info.textContent = `${it.subject} - ${it.grade} - ${it.date}`;
+    const del = document.createElement('button');
+    del.className = 'mini';
+    del.textContent = '🗑 حذف';
+    del.onclick = e => {
+      e.stopPropagation();
+      storeSaved(loadSaved().filter(x => x.id !== it.id));
+      renderSaved();
+    };
+    div.append(title, document.createElement('br'), info, ' ', del);
+    div.onclick = () => showSaved(it);
+    box.appendChild(div);
+  });
+}
+function showSaved(it) {
+  closeModal('savedModal');
+  stopSpeech();
+  lastAnswer = it.answer;
+  $('responseText').textContent = it.answer;
+  $('responseText').style.display = '';
+  $('diagramBox').style.display = 'none';
+  $('responseContainer').style.display = 'block';
+  $('responseContainer').scrollIntoView({ behavior: 'smooth' });
+}
+function openSaved() {
+  renderSaved();
+  openModal('savedModal');
+}
+function clearSaved() {
+  if (confirm('حذف كل الشروحات المحفوظة؟')) {
+    storeSaved([]);
+    renderSaved();
+  }
 }
 
 // ===== الصور =====
@@ -281,6 +357,10 @@ async function loadDiagram(info) {
 
 // ===== السؤال =====
 async function sendQuery() {
+  if (!navigator.onLine) {
+    alert('المعلم الذكي يحتاج إلى إنترنت. يمكنك مراجعة شروحاتك المحفوظة الآن.');
+    return openSaved();
+  }
   const text = $('prompt').value.trim();
   const file = $('imageInput').files[0];
   const credits = getCredits();
@@ -306,6 +386,7 @@ async function sendQuery() {
     if (!data.result) return alert(data.error || 'حدث خطأ، حاول مرة أخرى.');
 
     setCredits(credits - 1);
+    saveAnswer({ id: Date.now(), subject, grade, question, answer: data.result, date: new Date().toLocaleDateString('ar') });
     lastAnswer = data.result;
     $('responseText').textContent = data.result;
     $('responseText').style.display = mode === 'audio' ? 'none' : '';
@@ -327,25 +408,4 @@ async function shareOrCopyApp() {
     try { return await navigator.share({ title: 'منهجي - معلمك الذكي', url }); } catch (_) {}
   }
   try { await navigator.clipboard.writeText(url); alert('تم نسخ رابط التطبيق بنجاح!'); }
-  catch (_) { prompt('انسخ رابط التطبيق:', url); }
-}
-function openPaymentModal() {
-  alert('طريقة الاشتراك عبر بنكك (طلاب السودان):\n1. قم بتحويل مبلغ الاشتراك لحساب بنكك المعتمد.\n2. أرسل صورة إيصال التحويل مع اسمك ورقمك عبر البريد أو الواتساب لتفعيل حسابك فوراً.');
-}
-function openModal(id) { $(id).classList.add('active'); }
-function closeModal(id) { $(id).classList.remove('active'); }
-document.querySelectorAll('.modal').forEach(m => m.onclick = e => { if (e.target === m) m.classList.remove('active'); });
-
-if ('serviceWorker' in navigator) {
-  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(console.error));
-}
-
-const shareText = 'تطبيق منهجي - معلمك الذكي لطلاب السودان';
-$('waShareLink').href = 'https://wa.me/?text=' + encodeURIComponent(shareText + ': ' + location.href);
-$('tgShareLink').href = `https://t.me/share/url?url=${encodeURIComponent(location.href)}&text=${encodeURIComponent(shareText)}`;
-$('voiceGender').value = $('modalVoiceGender').value = localStorage.getItem('manhaji_voice_gender') || 'female';
-updateGrades();
-getCredits();
-</script>
-</body>
-</html>
+  catch (_) { prompt('انسخ رابط الت
