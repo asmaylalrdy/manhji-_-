@@ -23,21 +23,20 @@ button{font-family:inherit;font-weight:700;cursor:pointer;border:none;border-rad
 label{display:block;margin-bottom:6px;font-weight:700;font-size:14px;color:var(--dark)}
 select,textarea,input[type=file]{width:100%;padding:12px;border:1.5px solid var(--border);border-radius:12px;font-size:14px;background:#fff;color:var(--text);font-family:inherit}
 .check{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid #bae6fd;margin-bottom:15px}
+.check.off{opacity:.55}
 .check input{width:18px;height:18px}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:520px){.grid-2{grid-template-columns:1fr}.container{padding:16px}}
-.main-btn,.bankak-btn{width:100%;padding:14px;color:#fff;font-size:16px;background:linear-gradient(135deg,var(--primary),var(--accent))}
+.main-btn{width:100%;padding:14px;color:#fff;font-size:16px;background:linear-gradient(135deg,var(--primary),var(--accent))}
 .main-btn:disabled{opacity:.65}
-.bankak-btn{background:#16a34a;font-size:15px;margin-top:10px}
 #loading,#audioStatus{text-align:center;color:var(--primary);font-weight:700;margin-top:12px}
 #loading{display:none;padding:12px;border-radius:12px;background:var(--soft)}
 #responseContainer{display:none;margin-top:22px;padding:18px;border-radius:16px;background:#f8fafc;border:1.5px solid #bae6fd;line-height:1.75}
 .response-header{border-bottom:1px solid var(--border);padding-bottom:8px}
 .response-header h3{margin:0;color:var(--primary);font-size:17px}
 .mini{padding:6px 11px;font-size:12px;background:#fff;color:var(--dark);border:1px solid var(--border)}
-#responseText,#diagramText{white-space:pre-line}
-#diagramBox{display:none;margin-top:16px;padding-top:14px;border-top:1px dashed var(--border)}
-#diagramImage{width:100%;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid var(--border)}
+#responseText{white-space:pre-line}
+#diagramBox{display:none}
 .share-box{margin-top:18px;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--border);text-align:center;font-size:13px;font-weight:700}
 .share-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .share-actions>*{padding:10px 8px;border-radius:10px;font-size:13px;color:#fff;text-decoration:none;background:#334155}
@@ -85,11 +84,10 @@ select,textarea,input[type=file]{width:100%;padding:12px;border:1.5px solid var(
   <div class="form-group"><label for="voiceGender">صوت القراءة العربية:</label>
     <select id="voiceGender" onchange="setVoice(this.value)"><option value="female">صوت معلمة (امرأة) 👩‍🏫</option><option value="male">صوت معلم (رجل) 👨‍🏫</option></select></div>
   <div class="form-group"><label for="imageInput">صورة الصفحة / المسألة (اختياري):</label><input type="file" id="imageInput" accept="image/*"></div>
-  <label class="check"><input type="checkbox" id="includeDiagram"><span>🎨 إرفاق رسم توضيحي مبسط للدرس</span></label>
+  <label class="check off"><input type="checkbox" id="includeDiagram" disabled><span>🎨 إرفاق رسم توضيحي مبسط للدرس (لاحقاً)</span></label>
   <div class="form-group"><label for="prompt">السؤال أو الدرس المطلوب شرحه:</label>
     <textarea id="prompt" rows="4" placeholder="اكتب سؤالك هنا أو اطلب شرح درس معين من المنهج السوداني..."></textarea></div>
   <button id="submitBtn" class="main-btn" onclick="sendQuery()">ابدأ الشرح الآن 🚀</button>
-  <button class="bankak-btn" onclick="openPaymentModal()">شحن رصيد / اشتراك عبر بنكك 💳</button>
   <div id="loading">جاري تحضير الشرح من المعلم الذكي... ⏳</div>
   <div id="responseContainer">
     <div class="response-header">
@@ -97,7 +95,7 @@ select,textarea,input[type=file]{width:100%;padding:12px;border:1.5px solid var(
       <div><button class="mini" onclick="speakText(lastAnswer)">▶️ استماع</button> <button class="mini" onclick="stopSpeech()">⏹ إيقاف</button></div>
     </div>
     <div id="responseText"></div>
-    <div id="diagramBox"><strong id="diagramCaption"></strong><img id="diagramImage" alt="رسم توضيحي للدرس"><div id="diagramText"></div></div>
+    <div id="diagramBox"></div>
   </div>
   <div id="audioStatus"></div>
   <div class="share-box">شارك تطبيق منهجي مع زملائك الطلاب:
@@ -134,7 +132,6 @@ select,textarea,input[type=file]{width:100%;padding:12px;border:1.5px solid var(
     <p><strong>1. خصوصية الطالب:</strong> لا يطلب تطبيق <strong>منهجي</strong> إنشاء حسابات أو بيانات شخصية حساسة لاستخدام الشرح المجاني اليومي.</p>
     <p><strong>2. الأسئلة والصور:</strong> تُرسل النصوص أو الصور المرفقة لمعالجة الشرح التعليمي المطلوب فقط عبر خدمة الذكاء الاصطناعي ولا تُستخدم لأغراض شخصية.</p>
     <p><strong>3. الرصيد والإعدادات:</strong> تُحفظ تفضيلات الصوت والرصيد اليومي والشروحات المحفوظة محلياً على جهازك فقط.</p>
-    <p><strong>4. الدفع عبر بنكك:</strong> عند طلب شحن الرصيد، يتم التواصل المباشر لتأكيد الإيصال وتفعيل الباقة دون تخزين بيانات بنكية داخل التطبيق.</p>
   </div>
 </div></div>
 
@@ -142,7 +139,7 @@ select,textarea,input[type=file]{width:100%;padding:12px;border:1.5px solid var(
   <div class="modal-top"><h2>منصة منهجي التعليمية</h2><button class="top-btn" onclick="closeModal('devModal')">✕</button></div>
   <div>عن المطور | Developer</div>
   <h3>Ismail Ahmed Ismail Mohammed</h3>
-  <p>مطور تطبيقات الويب التقدمية (PWA) والمنصات التعليمية التفاعلية لخدمة الطلاب في السودان. للتواصل والاستفسارات التقنية أو تفعيل اشتراكات بنكك لتطبيق <strong>منهجي</strong>:</p>
+  <p>مطور تطبيقات الويب التقدمية (PWA) والمنصات التعليمية التفاعلية لخدمة الطلاب في السودان. للتواصل والاستفسارات التقنية حول تطبيق <strong>منهجي</strong>:</p>
   <a class="dev-email" href="mailto:asmaylalrdy744@gmail.com">✉️ asmaylalrdy744@gmail.com</a>
 </div></div>
 
@@ -298,7 +295,6 @@ function showSaved(it) {
   lastAnswer = it.answer;
   $('responseText').textContent = it.answer;
   $('responseText').style.display = '';
-  $('diagramBox').style.display = 'none';
   $('responseContainer').style.display = 'block';
   $('responseContainer').scrollIntoView({ behavior: 'smooth' });
 }
@@ -341,20 +337,6 @@ async function postJson(url, body) {
   return { ok: res.ok, data: await res.json() };
 }
 
-async function loadDiagram(info) {
-  $('diagramBox').style.display = 'none';
-  if (!$('includeDiagram').checked) return;
-  try {
-    const { ok, data } = await postJson('/api/diagram', info);
-    if (!ok) return;
-    $('diagramCaption').textContent = data.caption || 'رسم توضيحي للدرس';
-    $('diagramImage').style.display = data.imageUrl ? 'block' : 'none';
-    if (data.imageUrl) $('diagramImage').src = data.imageUrl;
-    $('diagramText').textContent = data.diagramText || '';
-    $('diagramBox').style.display = 'block';
-  } catch (_) {}
-}
-
 // ===== السؤال =====
 async function sendQuery() {
   if (!navigator.onLine) {
@@ -364,7 +346,7 @@ async function sendQuery() {
   const text = $('prompt').value.trim();
   const file = $('imageInput').files[0];
   const credits = getCredits();
-  if (credits <= 0) return alert('لقد أنهيت رصيدك المجاني اليومي (5 أسئلة). يمكنك الشحن والاشتراك عبر بنكك للاستمرار.');
+  if (credits <= 0) return alert('انتهى رصيدك المجاني لهذا اليوم (5 أسئلة). عُد غداً بإذن الله.');
   if (!text && !file) return alert('الرجاء كتابة سؤال أو رفع صورة للدرس.');
 
   stopSpeech();
@@ -392,7 +374,6 @@ async function sendQuery() {
     $('responseText').style.display = mode === 'audio' ? 'none' : '';
     $('responseContainer').style.display = 'block';
     if (mode !== 'text') speakText(data.result);
-    await loadDiagram({ stage, grade, subject, prompt: question, explanation: data.result });
   } catch (_) {
     alert('تعذر الاتصال بالسيرفر. حاول مرة أخرى.');
   } finally {
@@ -408,4 +389,22 @@ async function shareOrCopyApp() {
     try { return await navigator.share({ title: 'منهجي - معلمك الذكي', url }); } catch (_) {}
   }
   try { await navigator.clipboard.writeText(url); alert('تم نسخ رابط التطبيق بنجاح!'); }
-  catch (_) { prompt('انسخ رابط الت
+  catch (_) { prompt('انسخ رابط التطبيق:', url); }
+}
+function openModal(id) { $(id).classList.add('active'); }
+function closeModal(id) { $(id).classList.remove('active'); }
+document.querySelectorAll('.modal').forEach(m => m.onclick = e => { if (e.target === m) m.classList.remove('active'); });
+
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(console.error));
+}
+
+const shareText = 'تطبيق منهجي - معلمك الذكي لطلاب السودان';
+$('waShareLink').href = 'https://wa.me/?text=' + encodeURIComponent(shareText + ': ' + location.href);
+$('tgShareLink').href = `https://t.me/share/url?url=${encodeURIComponent(location.href)}&text=${encodeURIComponent(shareText)}`;
+$('voiceGender').value = $('modalVoiceGender').value = localStorage.getItem('manhaji_voice_gender') || 'female';
+updateGrades();
+getCredits();
+</script>
+</body>
+</html>
